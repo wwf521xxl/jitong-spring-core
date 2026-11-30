@@ -60,7 +60,8 @@ springdoc:
 jitong:
   data-dir: ${JITONG_DATA_DIR:./data}
   bootstrap-days: ${JITONG_BOOTSTRAP_DAYS:45}
-  show-initial-accounts: ${JITONG_SHOW_ACCOUNTS:true}
+  # 明文展示管理员密码和全员 PIN 的接口，只在开发机/演示环境打开。
+  show-initial-accounts: ${JITONG_SHOW_ACCOUNTS:false}
   jwt:
     # 生产必须通过 JITONG_JWT_SECRET 覆盖（至少 32 字节）
     secret: ${JITONG_JWT_SECRET:jitong-spring-dev-secret-please-override-in-production-2026}

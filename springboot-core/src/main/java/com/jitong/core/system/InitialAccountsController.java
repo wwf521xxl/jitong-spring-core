@@ -51,17 +51,16 @@ public class InitialAccountsController {
     }
 
     private boolean isInternal(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String host = forwarded == null || forwarded.isBlank()
-                ? request.getRemoteAddr()
-                : forwarded.split(",")[0].trim();
+        // 只认 TCP 对端地址：X-Forwarded-For 由客户端随意填写，用它判断"内网"等于不设防。
+        // 反代场景下对端是 127.0.0.1，所以这个接口默认关闭，只在开发机显式打开。
+        String host = request.getRemoteAddr();
         try {
             InetAddress address = InetAddress.getByName(host);
             return address.isLoopbackAddress() || address.isSiteLocalAddress()
                     || address.isAnyLocalAddress();
         } catch (Exception ex) {
-            // 测试客户端或未知地址时交给开关控制。
-            return true;
+            // 解析不出地址时按"不可信"处理，不再默认放行。
+            return false;
         }
     }
 }

@@ -12,7 +12,7 @@ public class JitongProperties {
 
     private String dataDir = "./data";
     private int bootstrapDays = 45;
-    private boolean showInitialAccounts = true;
+    private boolean showInitialAccounts = false;
 
     private Jwt jwt = new Jwt();
     private CookieSettings cookie = new CookieSettings();
