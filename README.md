@@ -14,6 +14,17 @@
 
 这个仓库是它的 **Spring Boot 生产版**：后端负责订单、报工、合报、审批和权限，前端是原生 H5/PWA，数据落在 PostgreSQL（本地演示默认 H2）。
 
+> **这个仓库是什么**
+>
+> 一套已经在 17 人小厂现场跑过的计件系统，这里是它的 **Spring Boot 整理重构版**。
+> 原始生产版（FastAPI + SQLite + 原生安卓端 + 本地证书分发）在另一个仓库
+> [wwf521xxl/-jitong-piecework](https://github.com/wwf521xxl/-jitong-piecework)，
+> 现场流程、安卓端和交付记录以那个仓库为准；本仓库只负责后端工程化与 Web 端。
+>
+> 需要说明：代码是**一次性整理导入的快照**（见 `git log`），不是逐步演进的历史。
+> 真正的迭代发生在 Python 生产版里，这里保留的是重构后的形状。
+> 所以请不要用提交数量来判断这个项目做了多久，也不要为了"看起来像长期开发"去补造提交。
+
 > 系统可以独立启动、完整跑通核心流程；生产部署方式、备份和回滚见 [docs/09-生产部署.md](docs/09-生产部署.md)。
 
 ---
@@ -51,7 +62,7 @@
 - 设计数据库表和接口；
 - 写后端 API、权限、报工校验和审计；
 - 写 H5/PWA 员工端和厂长端；
-- 做 Android WebView 客户端和扫码；
+- 做安卓客户端（原生 View + zxing 扫码，源码在另一个仓库）和证书引导；
 - 处理厂内 HTTPS、证书和手机兼容；
 - 打包 Windows 服务器、APK 和交付文档；
 - 现场部署、培训和处理使用问题；
@@ -73,13 +84,25 @@ cd springboot-core
 ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
 ```
 
-打开 <http://127.0.0.1:8080/>。
+打开 <http://127.0.0.1:8080/>。HTTP 只用来分发证书，业务页面会自动跳到 HTTPS。
 
 首次启动会：
 
 - 在 `springboot-core/data/` 生成 H2 数据库；
 - 执行 Flyway 建表；
-- 写入演示数据：17 名员工、厂长、7 条路线、4 个订单、合报组和待审批冲销。
+- 写入演示数据：17 名员工、厂长、7 条路线、4 个订单、合报组和待审批冲销；
+- 在 `springboot-core/data/certs/` 生成本地根 CA 和服务器证书。
+
+手机/局域网访问：
+
+```text
+1. 手机浏览器打开  http://<服务器IP>:8080/ca.html   下载并安装根证书
+2. 再访问          https://<服务器IP>:8443/         扫码报工
+```
+
+- `https://<服务器IP>:8443/` 是业务地址，摄像头扫码只在 HTTPS 下可用；
+- 根证书 `jitong-ca.crt` 每台服务器只生成一次，换 IP 只重签服务器证书，手机不用重装；
+- 关闭这套机制：`JITONG_TLS_ENABLED=false`，行为回到"仅 HTTP 8080"。
 
 演示账号：
 
@@ -131,7 +154,10 @@ JITONG_JWT_SECRET='请替换为至少32字节的随机密钥' \
 
 ### 常用地址
 
-- 前端：<http://127.0.0.1:8080/>
+- 前端（HTTPS）：<https://127.0.0.1:8443/>
+- 前端（HTTP，自动跳转）：<http://127.0.0.1:8080/>
+- 手机装证书：<http://127.0.0.1:8080/ca.html>
+- 根证书下载：<http://127.0.0.1:8080/ca.crt>
 - Swagger：<http://127.0.0.1:8080/api/docs>
 - OpenAPI：<http://127.0.0.1:8080/api/openapi.json>
 - 健康检查：<http://127.0.0.1:8080/api/health>
@@ -150,12 +176,13 @@ JITONG_JWT_SECRET='请替换为至少32字节的随机密钥' \
 | 文档 | springdoc-openapi | Swagger 在线调试 |
 | 测试 | JUnit 5 + MockMvc + AssertJ | 业务规则与接口契约 |
 | 部署 | Docker / GitHub Actions | 可复现构建 |
+| 传输 | 本地 CA + HTTPS 连接器 | 手机扫码必需安全上下文 |
 
 ```mermaid
 flowchart LR
-    A[员工/厂长 H5/PWA] -->|HTTPS| B[Nginx]
-    C[Android WebView] --> B
-    B --> D[Spring Boot]
+    A[员工/厂长 H5/PWA<br/>https://IP:8443] -->|HTTPS| D[Spring Boot]
+    C[安卓端 · 原生扫码<br/>独立仓库 -jitong-piecework] -->|HTTPS| D
+    B[Nginx / Caddy<br/>可选：外置 TLS 终结] -.->|反代| D
     D --> E[(PostgreSQL)]
     D --> F[照片 / 备份]
     D --> G[审计日志]
@@ -165,7 +192,9 @@ flowchart LR
 
 - 前端不引入构建步骤，Spring 构建时把 `frontend/` 复制到 `static/`；
 - 首页由 `FrontendController` 注入 `window.JITONG_MODE='server'`，前端不需要单独构建；
-- 生产数据落在 PostgreSQL，本地演示用 H2，目录与生产数据分开。
+- 生产数据落在 PostgreSQL，本地演示用 H2，目录与生产数据分开；
+- HTTP 8080 只放行 `/ca.html`、`/ca.crt`、`/api/health`，其余 308 到 8443；
+- 安卓端不在本仓库：它读的是同一个 `/api` 契约，源码和证书引导流程见另一个仓库。
 
 ---
 
@@ -356,7 +385,7 @@ cd springboot-core
 ./mvnw test
 ```
 
-当前共 **23 个测试**，覆盖：
+当前共 **26 个测试**，覆盖：
 
 - 合报状态机合法/非法迁移；
 - 平分舍入与最后一人补差；
@@ -370,7 +399,8 @@ cd springboot-core
 - 管理员授权建单；
 - 完成订单自动结算合报并检查工序完整性；
 - 作废订单取消未结束合报；
-- 生产模式空库启动只创建管理员。
+- 生产模式空库启动只创建管理员；
+- 本地 CA 与证书链：根证书自签、服务器证书由 CA 签发、SAN 覆盖回环地址、重启复用同一把 CA。
 
 CI：
 
@@ -394,6 +424,7 @@ python tools/smoke.py --base http://127.0.0.1:8080
 │  ├─ src/main/java/com/jitong/core/
 │  │  ├─ common/                 统一异常、ID、时间格式、存储路径
 │  │  ├─ config/                 Security、OpenAPI、配置属性
+│  │  ├─ config/tls/             本地 CA、HTTPS 连接器、HTTP→HTTPS 跳转
 │  │  ├─ security/               JWT、Cookie、登录限流、认证服务
 │  │  ├─ employee/               员工、技能、权限、视图装配
 │  │  ├─ catalog/                工序字典、路线模板
@@ -419,6 +450,9 @@ python tools/smoke.py --base http://127.0.0.1:8080
 ## 11. 当前限制与下一步
 
 - 目前为单厂单实例部署，生产库变更需要走备份和发布窗口；
+- HTTPS 用的是本地 CA：安卓装一次即可，iPhone 还需要手动打开"完全信任"，换服务器要重新装；
+- 安卓客户端不在本仓库（见 [另一个仓库](https://github.com/wwf521xxl/-jitong-piecework)），本仓库只保证 `/api` 契约兼容；
+- `/api/bootstrap` 仍是一次性全量下发（45 天窗口），50 人以内够用，再大要改成分页/按角色裁剪；
 - 单实例部署，登录限流在进程内，多实例需要换 Redis；
 - 照片存本地磁盘，后续可接对象存储；
 - 合报结算是事务内同步完成，规模上来后可改 Outbox + 异步重试；
