@@ -31,6 +31,9 @@ springboot-core/logs/
 !.env.example
 deploy/.env
 
+# Local scratch (分析稿、一次性补丁等，不进仓库)
+.local/
+
 # IDE / OS
 .idea/
 *.iml
