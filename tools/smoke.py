@@ -4,7 +4,7 @@
 
 用法：
     python tools/smoke.py
-    python tools/smoke.py --base http://127.0.0.1:8080 --account 7 --pin 123456
+    python tools/smoke.py --base https://127.0.0.1:8443 --account 7 --pin 123456
 """
 
 from __future__ import annotations
@@ -12,6 +12,8 @@ from __future__ import annotations
 import argparse
 import http.cookiejar
 import json
+import os
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -19,22 +21,38 @@ import urllib.request
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base", default="http://127.0.0.1:8080")
+    parser.add_argument("--base", default="https://127.0.0.1:8443")
+    parser.add_argument("--cafile", default="springboot-core/data/certs/jitong-ca.crt")
+    parser.add_argument("--insecure", action="store_true", help="跳过证书校验（仅本机临时排查用）")
     parser.add_argument("--account", default="7")
     parser.add_argument("--pin", default="123456")
     args = parser.parse_args()
 
     base = args.base.rstrip("/")
+    context = None
+    if base.startswith("https"):
+        if args.insecure:
+            context = ssl._create_unverified_context()
+        elif os.path.exists(args.cafile):
+            context = ssl.create_default_context(cafile=args.cafile)
+        else:
+            print(f"[fail] 找不到根证书 {args.cafile}；先用 /ca.crt 下载，或加 --insecure")
+            return 1
+
+    jar = http.cookiejar.CookieJar()
+    handlers = [urllib.request.HTTPCookieProcessor(jar)]
+    if context is not None:
+        handlers.append(urllib.request.HTTPSHandler(context=context))
+    opener = urllib.request.build_opener(*handlers)
+
     try:
-        with urllib.request.urlopen(base + "/api/health", timeout=10) as response:
+        with opener.open(base + "/api/health", timeout=10) as response:
             health = json.loads(response.read().decode("utf-8"))
         print(f"[ok] health: {health}")
     except Exception as exc:  # noqa: BLE001
         print(f"[fail] health: {exc}")
         return 1
 
-    jar = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     body = json.dumps({"account": args.account, "pin": args.pin}).encode("utf-8")
     request = urllib.request.Request(
         base + "/api/login",

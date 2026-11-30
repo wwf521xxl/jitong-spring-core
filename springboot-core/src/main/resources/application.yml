@@ -81,3 +81,11 @@ jitong:
     login-window: ${JITONG_LOGIN_WINDOW:5m}
   cors:
     allowed-origins: ${JITONG_CORS_ORIGINS:}
+  tls:
+    # 手机扫码必须走 HTTPS；关掉此项后回到"仅 HTTP 8080"的旧行为。
+    enabled: ${JITONG_TLS_ENABLED:true}
+    https-port: ${JITONG_HTTPS_PORT:8443}
+    redirect-http: ${JITONG_REDIRECT_HTTP:true}
+    ca-valid-days: ${JITONG_CA_VALID_DAYS:3650}
+    server-valid-days: ${JITONG_SERVER_VALID_DAYS:825}
+    keystore-password: ${JITONG_TLS_KEYSTORE_PASSWORD:jitong-local-ca}

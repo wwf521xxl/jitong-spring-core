@@ -27,11 +27,14 @@ services:
       JITONG_DB_PASSWORD: ${POSTGRES_PASSWORD:-jitong-demo-password}
       JITONG_JWT_SECRET: ${JITONG_JWT_SECRET:-jitong-demo-secret-please-change-0123456789abcdef}
       JITONG_COOKIE_SECURE: "false"
+      JITONG_TLS_ENABLED: "true"
+      JITONG_HTTPS_PORT: "8443"
       JITONG_SEED_DEMO: "true"
       JITONG_SHOW_ACCOUNTS: "true"
       JITONG_ADMIN_PASSWORD: ${JITONG_ADMIN_PASSWORD:-Admin@123456}
     ports:
       - "8080:8080"
+      - "8443:8443"
     volumes:
       - jitong-data:/app/data
 
