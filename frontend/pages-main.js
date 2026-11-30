@@ -634,6 +634,10 @@ function adminStaffHTML() {
       <div class="panel-body">
         <div style="font-size:11px;font-weight:600;margin-bottom:5px">工序</div>
         ${(db.skills || []).map((s) => `<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:7px;padding:4px 6px;margin:2px;font-size:10px">${esc(s.displayName)}${s.active ? '' : '（停用）'}<button class="btn btn-ghost btn-sm" style="padding:1px 4px" data-action="rename-skill" data-name="${esc(s.name)}" data-display="${esc(s.displayName)}">改名</button><button class="btn btn-ghost btn-sm" style="color:var(--red);padding:1px 4px" data-action="delete-skill" data-name="${esc(s.name)}">删除</button></span>`).join('')}
+        <div style="font-size:11px;font-weight:600;margin:10px 0 5px">合报工序 <span style="font-weight:400;color:var(--muted)">点一下切换：合报 / 单人</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${(db.groupProcesses || []).map((p) => `<button class="btn ${p.enabled ? 'btn-primary' : 'btn-ghost'} btn-sm" data-action="toggle-group-process" data-name="${esc(p.name)}" data-enabled="${p.enabled ? '1' : '0'}">${esc(p.name)} · ${p.enabled ? '合报' : '单人'}</button>`).join('')}
+        </div>
         <div style="font-size:11px;font-weight:600;margin:10px 0 5px">路线</div>
         ${(db.routes || []).map((r) => `<div style="border-top:1px solid var(--line);padding:6px 0;font-size:10px"><b>${esc(r.name)}</b> · ${esc(r.line)} · ${(r.steps || []).map((s) => esc(s.displayName || s.name)).join(' → ')} <button class="btn btn-ghost btn-sm" data-action="edit-route" data-key="${esc(r.key)}">修改</button><button class="btn btn-ghost btn-sm" style="color:var(--red)" data-action="delete-route" data-key="${esc(r.key)}">删除</button></div>`).join('')}
       </div>

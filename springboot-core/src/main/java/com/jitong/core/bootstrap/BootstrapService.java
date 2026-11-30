@@ -6,6 +6,7 @@ import com.jitong.core.config.JitongProperties;
 import com.jitong.core.employee.Employee;
 import com.jitong.core.employee.EmployeeService;
 import com.jitong.core.employee.EmployeeView;
+import com.jitong.core.group.GroupProcessService;
 import com.jitong.core.job.JobStatus;
 import com.jitong.core.job.JobViewAssembler;
 import com.jitong.core.job.ProductionJob;
@@ -41,6 +42,7 @@ public class BootstrapService {
     private final JobViewAssembler jobViewAssembler;
     private final RecordViewAssembler recordViewAssembler;
     private final SettingsService settingsService;
+    private final GroupProcessService groupProcessService;
     private final JitongProperties properties;
     private final Clock clock;
 
@@ -73,6 +75,7 @@ public class BootstrapService {
                 .jobs(jobViewAssembler.assemble(jobs))
                 .records(records.stream().map(recordViewAssembler::toView).toList())
                 .corrections(corrections.stream().map(recordViewAssembler::toView).toList())
+                .groupProcesses(groupProcessService.list())
                 .settings(settingsService.view())
                 .build();
     }

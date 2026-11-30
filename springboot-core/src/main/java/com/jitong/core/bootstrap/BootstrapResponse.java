@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.jitong.core.catalog.RouteView;
 import com.jitong.core.catalog.SkillView;
 import com.jitong.core.employee.EmployeeView;
+import com.jitong.core.group.GroupProcessView;
 import com.jitong.core.group.GroupView;
 import com.jitong.core.job.JobView;
 import com.jitong.core.report.CorrectionView;
@@ -29,6 +30,7 @@ public class BootstrapResponse {
     private final List<JobView> jobs;
     private final List<RecordView> records;
     private final List<CorrectionView> corrections;
+    private final List<GroupProcessView> groupProcesses;
     private final SettingsView settings;
 
     private final String token;

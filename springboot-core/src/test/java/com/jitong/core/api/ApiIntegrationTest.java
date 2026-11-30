@@ -355,7 +355,7 @@ class ApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("names", List.of("激光切割")))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.processes.length()").value(3));
+                .andExpect(jsonPath("$.groupProcesses.length()").value(3));
 
         assertThat(groupProcessRepository.findByEnabledTrue())
                 .extracting(GroupProcess::getProcessName)

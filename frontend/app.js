@@ -1015,6 +1015,17 @@ async function deleteSkill(name) {
   } catch (err) { toast(err.message || '删除失败', 'error'); }
 }
 
+async function toggleGroupProcess(name, enabled) {
+  const enabledNames = (db.groupProcesses || []).filter((p) => p.enabled).map((p) => p.name);
+  const names = enabled ? enabledNames.filter((n) => n !== name) : enabledNames.concat(name);
+  try {
+    const data = await api('/api/admin/group-processes', { method: 'PUT', body: { names } });
+    applyBootstrap(data);
+    toast(enabled ? `「${name}」已改为单人报工` : `「${name}」已改为合报`, 'success');
+    render();
+  } catch (err) { toast(err.message || '修改合报工序失败', 'error'); }
+}
+
 function openRouteEditor(routeKey) {
   const route = (db.routes || []).find((r) => r.key === routeKey) || { line: '写真', name: '', steps: [] };
   openModal(`${modalHead(routeKey ? '修改路线' : '新增路线', '工序用顿号或逗号分隔，顺序即生产顺序')}
@@ -1475,6 +1486,7 @@ async function handleAction(action, el) {
     case 'add-skill': openAddSkill(); break;
     case 'rename-skill': openRenameSkill(el.dataset.name, el.dataset.display); break;
     case 'delete-skill': deleteSkill(el.dataset.name); break;
+    case 'toggle-group-process': toggleGroupProcess(el.dataset.name, el.dataset.enabled === '1'); break;
     case 'add-route': openRouteEditor(''); break;
     case 'edit-route': openRouteEditor(el.dataset.key); break;
     case 'save-route': saveRoute(el.dataset.key); break;

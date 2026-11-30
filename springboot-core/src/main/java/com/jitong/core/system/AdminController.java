@@ -51,11 +51,13 @@ public class AdminController {
     }
 
     @PutMapping("/group-processes")
-    public Map<String, Object> updateGroupProcesses(
+    public BootstrapResponse updateGroupProcesses(
             @AuthenticationPrincipal UserPrincipal user,
             @RequestBody GroupProcessCommand body
     ) {
-        return Map.of("processes", groupProcessService.replaceEnabled(user, body.names()));
+        groupProcessService.replaceEnabled(user, body.names());
+        // 与其他管理端写接口保持一致：回全量快照，前端 applyBootstrap 一把刷新。
+        return bootstrapService.build(user);
     }
 
     @PostMapping("/clear-data")
