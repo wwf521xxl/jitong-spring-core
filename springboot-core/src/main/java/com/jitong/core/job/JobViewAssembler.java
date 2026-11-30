@@ -7,6 +7,9 @@ import com.jitong.core.group.GroupView;
 import com.jitong.core.group.GroupViewAssembler;
 import com.jitong.core.group.JobStepGroup;
 import com.jitong.core.group.JobStepGroupRepository;
+import com.jitong.core.report.PieceRecordRepository;
+import com.jitong.core.report.RecordStatus;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -24,6 +27,7 @@ public class JobViewAssembler {
     private final GroupViewAssembler groupViewAssembler;
     private final RouteRepository routeRepository;
     private final CatalogService catalogService;
+    private final PieceRecordRepository recordRepository;
 
     public List<JobView> assemble(List<ProductionJob> jobs) {
         if (jobs.isEmpty()) {
@@ -54,11 +58,17 @@ public class JobViewAssembler {
         }
         Map<String, String> displayNames = catalogService.displayNames();
 
+        Map<String, BigDecimal> reportedByKey = new HashMap<>();
+        for (PieceRecordRepository.StepQty row : recordRepository.sumQtyByJobAndStep(jobIds, RecordStatus.VALID)) {
+            reportedByKey.put(key(row.getJobId(), row.getStepNo()), row.getQty());
+        }
+
         return jobs.stream().map(job -> toView(job,
                 stepsByJob.getOrDefault(job.getId(), List.of()),
                 groupsByKey,
                 routeNames,
-                displayNames)).toList();
+                displayNames,
+                reportedByKey)).toList();
     }
 
     public JobView assemble(ProductionJob job) {
@@ -70,7 +80,8 @@ public class JobViewAssembler {
             List<JobStep> steps,
             Map<String, GroupView> groupsByKey,
             Map<String, String> routeNames,
-            Map<String, String> displayNames
+            Map<String, String> displayNames,
+            Map<String, BigDecimal> reportedByKey
     ) {
         String routeKey = job.getRouteKey();
         if (routeKey == null || routeKey.isBlank()) {
@@ -87,6 +98,7 @@ public class JobViewAssembler {
                         step.getStepName() == null ? "" : step.getStepName(),
                         step.getPlannedQty(),
                         step.getUnit(),
+                        reportedByKey.getOrDefault(key(job.getId(), step.getStepNo()), BigDecimal.ZERO),
                         groupsByKey.get(key(job.getId(), step.getStepNo()))))
                 .toList();
         return new JobView(

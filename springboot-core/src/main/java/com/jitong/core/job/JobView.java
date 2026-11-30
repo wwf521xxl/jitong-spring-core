@@ -30,6 +30,7 @@ public record JobView(
             String processName,
             BigDecimal planned,
             String unit,
+            BigDecimal reportedQty,
             GroupView group
     ) {
     }

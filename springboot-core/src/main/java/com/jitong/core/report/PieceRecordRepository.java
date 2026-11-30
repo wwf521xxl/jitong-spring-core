@@ -61,4 +61,39 @@ public interface PieceRecordRepository extends JpaRepository<PieceRecord, String
             @Param("active") com.jitong.core.job.JobStatus active,
             Pageable pageable
     );
+
+    /** 员工端首屏：只取自己的报工，避免把全厂产量发给每个人。 */
+    @Query("""
+            select r from PieceRecord r
+            where r.employeeId = :employeeId
+              and (r.createdAt >= :cutoff
+                   or r.jobId in (select j.id from ProductionJob j where j.status = :active))
+            order by r.createdAt desc
+            """)
+    List<PieceRecord> findBootstrapForEmployee(
+            @Param("employeeId") String employeeId,
+            @Param("cutoff") Instant cutoff,
+            @Param("active") com.jitong.core.job.JobStatus active,
+            Pageable pageable
+    );
+
+    /** 工序进度聚合：员工看不到别人的明细，但需要看到每道工序的累计产量。 */
+    @Query("""
+            select r.jobId as jobId, r.stepNo as stepNo, coalesce(sum(r.qty), 0) as qty
+            from PieceRecord r
+            where r.jobId in :jobIds and r.status = :status
+            group by r.jobId, r.stepNo
+            """)
+    List<StepQty> sumQtyByJobAndStep(
+            @Param("jobIds") java.util.Collection<String> jobIds,
+            @Param("status") RecordStatus status
+    );
+
+    interface StepQty {
+        String getJobId();
+
+        Integer getStepNo();
+
+        BigDecimal getQty();
+    }
 }

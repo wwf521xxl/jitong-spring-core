@@ -10,7 +10,9 @@ import com.jitong.core.job.JobStatus;
 import com.jitong.core.job.JobViewAssembler;
 import com.jitong.core.job.ProductionJob;
 import com.jitong.core.job.ProductionJobRepository;
+import com.jitong.core.report.Correction;
 import com.jitong.core.report.CorrectionRepository;
+import com.jitong.core.report.PieceRecord;
 import com.jitong.core.report.PieceRecordRepository;
 import com.jitong.core.report.RecordViewAssembler;
 import com.jitong.core.security.UserPrincipal;
@@ -47,8 +49,21 @@ public class BootstrapService {
         Employee user = employeeService.require(principal.id());
         EmployeeView userView = employeeService.view(user);
         List<EmployeeView> employees = employeeService.activeViews();
-        List<ProductionJob> jobs = jobRepository.findBootstrap(cutoff(), JobStatus.ACTIVE);
-        Instant cutoff = cutoff();
+        Instant now = TimeFormat.nowSeconds(clock);
+        Instant cutoff = now.minus(properties.getBootstrapDays(), ChronoUnit.DAYS);
+        // 员工端不需要（也不应该）拿到全厂产量：只回自己的报工与冲销，窗口也更短。
+        Instant employeeCutoff = now.minus(properties.getEmployeeBootstrapDays(), ChronoUnit.DAYS);
+        boolean admin = principal.admin();
+
+        List<ProductionJob> jobs = jobRepository.findBootstrap(cutoff, JobStatus.ACTIVE);
+        List<PieceRecord> records = admin
+                ? recordRepository.findBootstrap(cutoff, JobStatus.ACTIVE, PageRequest.of(0, MAX_RECORDS))
+                : recordRepository.findBootstrapForEmployee(principal.id(), employeeCutoff,
+                        JobStatus.ACTIVE, PageRequest.of(0, MAX_RECORDS));
+        List<Correction> corrections = admin
+                ? correctionRepository.findBootstrap(cutoff, PageRequest.of(0, MAX_CORRECTIONS))
+                : correctionRepository.findBootstrapForEmployee(principal.id(), employeeCutoff,
+                        PageRequest.of(0, MAX_CORRECTIONS));
 
         return BootstrapResponse.builder()
                 .user(userView)
@@ -56,23 +71,13 @@ public class BootstrapService {
                 .skills(catalogService.skills())
                 .routes(catalogService.routes())
                 .jobs(jobViewAssembler.assemble(jobs))
-                .records(recordRepository.findBootstrap(cutoff, JobStatus.ACTIVE,
-                                PageRequest.of(0, MAX_RECORDS)).stream()
-                        .map(recordViewAssembler::toView)
-                        .toList())
-                .corrections(correctionRepository.findBootstrap(cutoff, PageRequest.of(0, MAX_CORRECTIONS))
-                        .stream()
-                        .map(recordViewAssembler::toView)
-                        .toList())
+                .records(records.stream().map(recordViewAssembler::toView).toList())
+                .corrections(corrections.stream().map(recordViewAssembler::toView).toList())
                 .settings(settingsService.view())
                 .build();
     }
 
     public BootstrapResponse withToken(BootstrapResponse response, String token) {
         return response.toBuilder().token(token).build();
-    }
-
-    private Instant cutoff() {
-        return TimeFormat.nowSeconds(clock).minus(properties.getBootstrapDays(), ChronoUnit.DAYS);
     }
 }

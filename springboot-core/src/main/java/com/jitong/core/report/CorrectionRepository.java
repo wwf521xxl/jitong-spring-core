@@ -24,4 +24,16 @@ public interface CorrectionRepository extends JpaRepository<Correction, String> 
             order by c.createdAt desc
             """)
     List<Correction> findBootstrap(@Param("cutoff") Instant cutoff, Pageable pageable);
+
+    /** 员工端只返回自己提交的冲销申请。 */
+    @Query("""
+            select c from Correction c
+            where c.requestedBy = :employeeId and c.createdAt >= :cutoff
+            order by c.createdAt desc
+            """)
+    List<Correction> findBootstrapForEmployee(
+            @Param("employeeId") String employeeId,
+            @Param("cutoff") Instant cutoff,
+            Pageable pageable
+    );
 }

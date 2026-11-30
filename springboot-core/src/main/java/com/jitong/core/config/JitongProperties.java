@@ -12,6 +12,8 @@ public class JitongProperties {
 
     private String dataDir = "./data";
     private int bootstrapDays = 45;
+    /** 员工端首屏的报工窗口；比管理端短，避免把全厂历史发给每个人。 */
+    private int employeeBootstrapDays = 7;
     private boolean showInitialAccounts = false;
     private Duration groupProcessCache = Duration.ofSeconds(60);
 

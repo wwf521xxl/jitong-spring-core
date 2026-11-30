@@ -293,12 +293,16 @@ function recordsForStep(job, stepNo) {
   return db.records.filter((r) => r.jobId === job.id && r.stepNo === Number(stepNo) && r.status !== 'void');
 }
 function stepDone(job, stepNo) {
+  const step = job.steps.find((s) => s.no === Number(stepNo));
+  // 员工端只下发自己的明细；工序累计由服务端算好放在 reportedQty 上。
+  if (step && typeof step.reportedQty === 'number') return Number(step.reportedQty);
   return db.records.filter((r) => r.jobId === job.id && r.stepNo === Number(stepNo) && r.status === 'valid')
     .reduce((sum, r) => sum + Number(r.qty || 0), 0);
 }
 function stepDoneByUnit(job, stepNo) {
   const step = job.steps.find((s) => s.no === Number(stepNo));
   if (!step) return 0;
+  if (typeof step.reportedQty === 'number') return Number(step.reportedQty);
   return db.records.filter((r) => r.jobId === job.id && r.stepNo === Number(stepNo) && r.status === 'valid' && r.unit === step.unit)
     .reduce((sum, r) => sum + Number(r.qty || 0), 0);
 }

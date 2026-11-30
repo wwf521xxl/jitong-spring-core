@@ -404,6 +404,49 @@ class ApiIntegrationTest {
         assertThat(audited).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("员工 bootstrap 只回自己的报工，工序累计仍按全厂聚合")
+    void employeeBootstrapScopesRecords() throws Exception {
+        Cookie worker = login("7", "123456");
+        String jobId = createJob(worker, "件", uniqueOrder(), 5, "A").get("id").asText();
+        createRecord(worker, jobId, 1, 4, "SCOPE-" + UUID.randomUUID(), false);
+
+        Cookie colleague = login("9", "123456");
+        JsonNode employeeView = readJson(mockMvc.perform(get("/api/bootstrap").cookie(colleague))
+                .andExpect(status().isOk())
+                .andReturn());
+        for (JsonNode record : employeeView.get("records")) {
+            assertThat(record.get("employeeId").asText()).isEqualTo("E009");
+        }
+        JsonNode step = findJob(employeeView, jobId).get("steps").get(0);
+        assertThat(step.get("reportedQty").asDouble()).isEqualTo(4.0);
+
+        Cookie admin = login("admin", "Admin@123456");
+        JsonNode adminView = readJson(mockMvc.perform(get("/api/bootstrap").cookie(admin))
+                .andExpect(status().isOk())
+                .andReturn());
+        boolean visibleToAdmin = false;
+        for (JsonNode record : adminView.get("records")) {
+            if ("E007".equals(record.get("employeeId").asText()) && jobId.equals(record.get("jobId").asText())) {
+                visibleToAdmin = true;
+            }
+        }
+        assertThat(visibleToAdmin).as("管理员仍能看到员工报工").isTrue();
+    }
+
+    private JsonNode readJson(MvcResult result) throws Exception {
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private JsonNode findJob(JsonNode bootstrap, String jobId) {
+        for (JsonNode job : bootstrap.get("jobs")) {
+            if (jobId.equals(job.get("id").asText())) {
+                return job;
+            }
+        }
+        return null;
+    }
+
     private Cookie login(String account, String pin) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/login")
                         .contentType(MediaType.APPLICATION_JSON)
