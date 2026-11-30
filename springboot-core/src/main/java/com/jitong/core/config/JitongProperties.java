@@ -13,6 +13,7 @@ public class JitongProperties {
     private String dataDir = "./data";
     private int bootstrapDays = 45;
     private boolean showInitialAccounts = false;
+    private Duration groupProcessCache = Duration.ofSeconds(60);
 
     private Jwt jwt = new Jwt();
     private CookieSettings cookie = new CookieSettings();

@@ -60,6 +60,8 @@ springdoc:
 jitong:
   data-dir: ${JITONG_DATA_DIR:./data}
   bootstrap-days: ${JITONG_BOOTSTRAP_DAYS:45}
+  # 合报工序字典的本地缓存时长；管理端保存后会立即失效。
+  group-process-cache: ${JITONG_GROUP_PROCESS_CACHE:60s}
   # 明文展示管理员密码和全员 PIN 的接口，只在开发机/演示环境打开。
   show-initial-accounts: ${JITONG_SHOW_ACCOUNTS:false}
   jwt:

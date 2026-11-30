@@ -14,6 +14,8 @@ spring:
 
 jitong:
   data-dir: ./target/test-data
+  # 测试里不做缓存，保证改完立刻生效。
+  group-process-cache: 0s
   tls:
     # MockMvc 不起真实 Web 服务器，测试里不生成证书、也不做 HTTP→HTTPS 跳转。
     enabled: false

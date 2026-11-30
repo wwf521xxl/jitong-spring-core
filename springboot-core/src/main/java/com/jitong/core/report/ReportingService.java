@@ -6,6 +6,7 @@ import com.jitong.core.common.Ids;
 import com.jitong.core.common.TimeFormat;
 import com.jitong.core.employee.Employee;
 import com.jitong.core.employee.EmployeeRepository;
+import com.jitong.core.group.GroupProcessService;
 import com.jitong.core.group.GroupService;
 import com.jitong.core.group.GroupView;
 import com.jitong.core.job.JobService;
@@ -22,7 +23,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,8 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ReportingService {
 
-    private static final Set<String> GROUP_PROCESS_NAMES =
-            Set.of("写真过板", "写真亚克力加工", "激光切割");
     private static final BigDecimal MAX_QTY = new BigDecimal("9999");
 
     private final JobService jobService;
@@ -41,6 +39,7 @@ public class ReportingService {
     private final CorrectionRepository correctionRepository;
     private final EmployeeRepository employeeRepository;
     private final GroupService groupService;
+    private final GroupProcessService groupProcessService;
     private final SettingsService settingsService;
     private final RecordViewAssembler viewAssembler;
     private final PhotoService photoService;
@@ -169,7 +168,7 @@ public class ReportingService {
 
         groupService.closeOpenGroupsBefore(job, chosen.getStepNo(), actor);
         String processName = chosen.getStepName() == null ? "" : chosen.getStepName();
-        if (GROUP_PROCESS_NAMES.contains(processName)) {
+        if (groupProcessService.isGroupProcess(processName)) {
             com.jitong.core.group.JobStepGroup group =
                     groupService.openOrJoin(job, chosen.getStepNo(), employee, qty);
             GroupView groupView = groupService.view(group);

@@ -11,6 +11,8 @@ import com.jitong.core.common.TimeFormat;
 import com.jitong.core.employee.Employee;
 import com.jitong.core.employee.EmployeeService;
 import com.jitong.core.employee.NewEmployeeCommand;
+import com.jitong.core.group.GroupProcessCommand;
+import com.jitong.core.group.GroupProcessService;
 import com.jitong.core.security.UserPrincipal;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
@@ -41,6 +43,20 @@ public class AdminController {
     private final ClearDataService clearDataService;
     private final BootstrapService bootstrapService;
     private final AuditService auditService;
+    private final GroupProcessService groupProcessService;
+
+    @GetMapping("/group-processes")
+    public Map<String, Object> groupProcesses() {
+        return Map.of("processes", groupProcessService.list());
+    }
+
+    @PutMapping("/group-processes")
+    public Map<String, Object> updateGroupProcesses(
+            @AuthenticationPrincipal UserPrincipal user,
+            @RequestBody GroupProcessCommand body
+    ) {
+        return Map.of("processes", groupProcessService.replaceEnabled(user, body.names()));
+    }
 
     @PostMapping("/clear-data")
     public Map<String, Object> clearData(

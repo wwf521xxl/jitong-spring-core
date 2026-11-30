@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -82,6 +83,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleIntegrity(DataIntegrityViolationException ex) {
         log.warn("data integrity violation", ex);
         return body(HttpStatus.CONFLICT, "data_conflict", "数据冲突，请检查订单号、工号或报工记录");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+        // 方法级 @PreAuthorize 拒绝时，异常会先到这里；不处理就会被下面的兜底吞成 500。
+        return body(HttpStatus.FORBIDDEN, "forbidden", "没有权限执行该操作");
     }
 
     @ExceptionHandler(Exception.class)

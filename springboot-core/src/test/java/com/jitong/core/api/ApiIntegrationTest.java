@@ -3,11 +3,14 @@ package com.jitong.core.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jitong.core.group.GroupProcess;
+import com.jitong.core.group.GroupProcessRepository;
 import com.jitong.core.group.JobStepGroupEvent;
 import com.jitong.core.group.JobStepGroupEventRepository;
 import com.jitong.core.report.PieceRecord;
@@ -46,6 +49,9 @@ class ApiIntegrationTest {
 
     @Autowired
     private JobStepGroupEventRepository eventRepository;
+
+    @Autowired
+    private GroupProcessRepository groupProcessRepository;
 
     @Autowired
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
@@ -338,6 +344,64 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.job.status").value("void"))
                 .andExpect(jsonPath("$.job.steps[2].group.status").value("cancelled"));
+    }
+
+    @Test
+    @DisplayName("合报工序改为可配置：禁用后立即落为普通报工，恢复后重新开组")
+    void groupProcessTakesEffectWithoutRedeploy() throws Exception {
+        Cookie admin = login("admin", "Admin@123456");
+        mockMvc.perform(put("/api/admin/group-processes")
+                        .cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("names", List.of("激光切割")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.processes.length()").value(3));
+
+        assertThat(groupProcessRepository.findByEnabledTrue())
+                .extracting(GroupProcess::getProcessName)
+                .containsExactly("激光切割");
+
+        Cookie worker = login("7", "123456");
+        String jobId = createJob(worker, "m²", uniqueOrder(), 10, null).get("id").asText();
+        autoReport(worker, jobId, 1);
+        autoReport(worker, jobId, 2);
+        JsonNode third = autoReport(worker, jobId, 3);
+        assertThat(third.get("group")).isNull();
+        assertThat(third.get("record").get("stepNo").asInt()).isEqualTo(3);
+
+        mockMvc.perform(put("/api/admin/group-processes")
+                        .cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("names", List.of("写真过板", "写真亚克力加工", "激光切割")))))
+                .andExpect(status().isOk());
+
+        String secondJobId = createJob(worker, "m²", uniqueOrder(), 10, null).get("id").asText();
+        autoReport(worker, secondJobId, 1);
+        autoReport(worker, secondJobId, 2);
+        JsonNode reopened = autoReport(worker, secondJobId, 3);
+        assertThat(reopened.get("group").get("status").asText()).isEqualTo("open");
+    }
+
+    @Test
+    @DisplayName("只有厂长能改合报工序，改完写审计")
+    void onlyAdminCanChangeGroupProcessAndItIsAudited() throws Exception {
+        Cookie worker = login("7", "123456");
+        mockMvc.perform(put("/api/admin/group-processes")
+                        .cookie(worker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("names", List.of("写真过板")))))
+                .andExpect(status().isForbidden());
+
+        Cookie admin = login("admin", "Admin@123456");
+        mockMvc.perform(put("/api/admin/group-processes")
+                        .cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("names", List.of("写真过板", "激光切割")))))
+                .andExpect(status().isOk());
+
+        Integer audited = jdbcTemplate.queryForObject(
+                "select count(*) from audit_log where action = 'group_process.update'", Integer.class);
+        assertThat(audited).isEqualTo(1);
     }
 
     private Cookie login(String account, String pin) throws Exception {
