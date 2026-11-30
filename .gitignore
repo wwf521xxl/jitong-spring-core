@@ -18,6 +18,8 @@ data/
 springboot-core/data/
 backups/
 certs/
+logs/
+springboot-core/logs/
 *.db
 *.db-wal
 *.db-shm

@@ -413,7 +413,7 @@ CI：
 冒烟：
 
 ```bash
-python tools/smoke.py --base http://127.0.0.1:8080
+python tools/smoke.py                 # 默认 https://127.0.0.1:8443，用本地 CA 校验证书
 ```
 
 ---
@@ -444,7 +444,7 @@ python tools/smoke.py --base http://127.0.0.1:8080
 │  └─ src/test/java/...          状态机、结算、PIN、API 集成测试
 ├─ docs/                         设计文档与项目复盘
 ├─ deploy/                       Dockerfile、docker-compose、Nginx
-├─ tools/                        冒烟脚本
+├─ tools/                        冒烟脚本、备份脚本
 └─ .github/workflows/ci.yml      CI
 ```
 
